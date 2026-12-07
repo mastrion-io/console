@@ -24,3 +24,17 @@ jobs:
 
       - name: Run Full Verification Gate
         run: bash scripts/verify.sh
+
+  helm-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Helm
+        uses: azure/setup-helm@v4
+
+      - name: Lint Helm chart
+        run: |
+          helm lint charts/mastrion-console
+          helm template mastrion-console charts/mastrion-console > /dev/null
