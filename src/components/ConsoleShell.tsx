@@ -36,7 +36,7 @@ const NAV_ITEMS: NavItem[] = [
   { href: '/finance', label: 'CFO Overview', icon: LayoutDashboard },
   { href: '/finance/cost-centers', label: 'Cost centres', icon: Building2 },
   { href: '/finance/budgets', label: 'Budgets', icon: Wallet },
-  { href: '/finance/invoices', label: 'Invoices', icon: Receipt },
+  { href: '/finance/vendor-invoices', label: 'Vendor Invoices', icon: Receipt },
   { href: '/finance/arbitrage', label: 'Cost Arbitrage', icon: Scale },
   { href: '/finance/commitments', label: 'Commitments', icon: ShieldCheck },
   { href: '/finance/agent', label: 'Finance Agent', icon: Bot },
