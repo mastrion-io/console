@@ -1,0 +1,6 @@
+apiVersion: v2
+name: mastrion-console
+description: Helm chart for the Mastrion Enterprise Console (Next.js standalone UI)
+type: application
+version: 0.1.0
+appVersion: "1.0.0"
