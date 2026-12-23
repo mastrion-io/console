@@ -1,6 +1,6 @@
 export type BreakerState = 'closed' | 'tripped';
 
-export type BudgetSource = 'runtime' | 'fixture';
+export type BudgetSource = 'runtime' | 'unavailable' | 'fixture';
 
 export interface CostCenterBudget {
   id: string;
@@ -18,6 +18,8 @@ export interface BudgetsResponse {
   source: BudgetSource;
   generatedAt: string;
   hardCeilingCents: number;
+  enforcementMode?: string;
+  error?: string;
   budgets: CostCenterBudget[];
 }
 

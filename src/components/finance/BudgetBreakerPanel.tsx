@@ -36,7 +36,8 @@ export function BudgetBreakerPanel({ initialData }: BudgetBreakerPanelProps) {
 
   const readOnly = initialData.source !== 'runtime';
   const readOnlyReason =
-    'Runtime is serving fixtures; cap changes are disabled until the finops arbiter is connected.';
+    initialData.error ||
+    'mastriond CostArbiter is unreachable; cap changes are disabled until connected.';
 
   const handleConfirm = useCallback(
     async (capCents: number) => {
@@ -79,15 +80,30 @@ export function BudgetBreakerPanel({ initialData }: BudgetBreakerPanelProps) {
         </div>
         {readOnly && (
           <span
-            className="inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-900 px-2.5 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-300"
+            className="inline-flex items-center gap-1.5 rounded-full border border-amber-700/60 bg-amber-950/40 px-2.5 py-1 text-[11px] font-medium text-amber-200"
             title={readOnlyReason}
           >
             <Lock className="h-3 w-3" />
-            Read-only (fixture)
+            CostArbiter offline
           </span>
         )}
       </div>
 
+      {readOnly && (
+        <div
+          role="status"
+          className="rounded-xl border border-amber-300 dark:border-amber-800/80 bg-amber-50 dark:bg-amber-950/40 p-3 text-xs text-amber-800 dark:text-amber-200 flex items-center gap-2"
+        >
+          <AlertTriangle className="h-4 w-4 shrink-0" />
+          <span>{readOnlyReason}</span>
+        </div>
+      )}
+
+      {budgets.length === 0 ? (
+        <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-800 p-6 text-center text-xs text-slate-500 dark:text-slate-400">
+          No cost centers reported by mastriond CostArbiter yet.
+        </div>
+      ) : (
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         {budgets.map((budget) => {
           const ratio = spendRatio(budget);
@@ -155,6 +171,7 @@ export function BudgetBreakerPanel({ initialData }: BudgetBreakerPanelProps) {
           );
         })}
       </div>
+      )}
 
       {active && (
         <CapChangeDialog
