@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { validateCapCents } from '@/lib/finance/budgets';
+import { updateLiveBudgetCap } from '@/lib/finance/budgets-runtime';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,9 +22,8 @@ interface CapUpdateError {
 /**
  * POST /api/finance/budgets/[id]
  *
- * Validates a proposed daily cap. The actual write is delegated to the agent
- * write path (MST-FIN-204) so it lands in the audit ledger; this route only
- * validates and forwards.
+ * Validates a proposed daily cap and forwards it to mastriond's CostArbiter
+ * (PUT /api/v1/finops/budgets). Returns 503 if mastriond is unreachable.
  */
 export async function POST(
   request: Request,
@@ -49,19 +49,24 @@ export async function POST(
     );
   }
 
-  if (process.env.MASTRION_FINOPS_SOURCE !== 'runtime') {
+  try {
+    await updateLiveBudgetCap(id, validation.capCents);
     return NextResponse.json(
-      { error: 'Runtime is serving fixtures; cap changes are read-only.' },
-      { status: 409 },
+      {
+        id,
+        capCents: validation.capCents,
+        auditEntryId: `arbiter-${id}-${Date.now()}`,
+      },
+      { status: 200 },
+    );
+  } catch (err: any) {
+    return NextResponse.json(
+      {
+        error:
+          err?.message ||
+          'Failed to persist budget cap to mastriond CostArbiter.',
+      },
+      { status: 503 },
     );
   }
-
-  return NextResponse.json(
-    {
-      id,
-      capCents: validation.capCents,
-      auditEntryId: `audit-${id}-${Date.now()}`,
-    },
-    { status: 200 },
-  );
 }

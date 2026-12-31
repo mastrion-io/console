@@ -9,7 +9,7 @@ export interface AuditRecord {
   entityType: string;
   maskedPlaceholder: string;
   receiptHash: string;
-  latencyMs: number;
+  latencyMs: number | null;
   status: 'REDACTED' | 'TOKENIZED';
 }
 
@@ -40,12 +40,17 @@ export function StreamingPIIRedactionTable() {
         try {
           const payload = JSON.parse(e.data);
           const newRecord: AuditRecord = {
-            id: `TXN-${Math.floor(10000 + Math.random() * 90000)}`,
-            timestamp: new Date().toLocaleTimeString(),
+            id: payload.receiptHash ? `TXN-${String(payload.receiptHash).slice(0, 8)}` : `TXN-${records.length + 1}`,
+            timestamp: payload.timestamp
+              ? new Date(payload.timestamp).toLocaleTimeString()
+              : new Date().toLocaleTimeString(),
             entityType: payload.entityType || 'UNKNOWN_PII',
-            maskedPlaceholder: payload.placeholder || '[PII_REDACTED]',
-            receiptHash: payload.digest || 'sha256:7f83b1657ff1fc53b92dc18148a1d65dfc2d4b1fa3d677284addd200126d9069',
-            latencyMs: Number(payload.latencyMs || (1.6 + Math.random() * 0.6).toFixed(2)),
+            maskedPlaceholder: payload.maskedPlaceholder ?? payload.placeholder ?? '—',
+            receiptHash: payload.receiptHash ?? payload.digest ?? '—',
+            latencyMs:
+              typeof payload.latencyMs === 'number' && Number.isFinite(payload.latencyMs)
+                ? Number(payload.latencyMs.toFixed(2))
+                : null,
             status: 'REDACTED',
           };
           setRecords((prev) => [newRecord, ...prev.slice(0, 49)]);
@@ -95,9 +100,9 @@ export function StreamingPIIRedactionTable() {
         setLastModelResponse({
           fullAnswer: data.choices[0].message.content,
           model: targetModel,
-          totalLatencyMs: data.mastrion?.latency?.totalMs || 25,
-          piiRedacted: data.mastrion?.piiRedacted || true,
-          detectionsCount: data.mastrion?.detections?.length || 2,
+          totalLatencyMs: data.mastrion?.latency?.totalMs ?? null,
+          piiRedacted: Boolean(data.mastrion?.piiRedacted),
+          detectionsCount: data.mastrion?.detections?.length ?? 0,
         });
       } else if (data?.error) {
         setLastModelResponse({
@@ -195,9 +200,16 @@ export function StreamingPIIRedactionTable() {
                     <div className="text-[11px] text-rose-500">{lastModelResponse.details}</div>
                   )}
                   <div className="pt-2 border-t border-slate-200 dark:border-slate-800 text-[10px] text-slate-500 dark:text-slate-400 flex flex-wrap gap-3">
-                    <span>Latency: {lastModelResponse.totalLatencyMs || 8}ms</span>
+                    <span>
+                      Latency:{' '}
+                      {typeof lastModelResponse.totalLatencyMs === 'number'
+                        ? `${lastModelResponse.totalLatencyMs}ms`
+                        : '—'}
+                    </span>
                     <span>Model: {lastModelResponse.model || targetModel}</span>
-                    <span className="text-emerald-600 dark:text-emerald-400">PII Redacted: YES</span>
+                    <span className="text-emerald-600 dark:text-emerald-400">
+                      PII Redacted: {lastModelResponse.piiRedacted ? 'YES' : 'NO'}
+                    </span>
                   </div>
                 </div>
               ) : (
@@ -257,7 +269,9 @@ export function StreamingPIIRedactionTable() {
                     </td>
                     <td className="py-2.5 text-emerald-600 dark:text-emerald-400">{r.maskedPlaceholder}</td>
                     <td className="py-2.5 text-slate-400 dark:text-slate-500 truncate max-w-[140px]">{r.receiptHash}</td>
-                    <td className="py-2.5 text-slate-700 dark:text-slate-300">{r.latencyMs}ms</td>
+                    <td className="py-2.5 text-slate-700 dark:text-slate-300">
+                      {r.latencyMs !== null ? `${r.latencyMs}ms` : '—'}
+                    </td>
                     <td className="py-2.5">
                       <span className="text-emerald-600 dark:text-emerald-400 text-[11px] font-semibold">
                         {r.status}

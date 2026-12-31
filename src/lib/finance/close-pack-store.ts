@@ -2,7 +2,10 @@ import { promises as fs } from 'fs';
 import path from 'path';
 import type { AuditReceipt } from './close-pack';
 
-const LEDGER_PATH = path.join(process.cwd(), 'state', 'audit-ledger.jsonl');
+function resolveLedgerPath(): string {
+  const override = process.env.MASTRION_AUDIT_LEDGER_PATH?.trim();
+  return override || path.join(process.cwd(), 'state', 'audit-ledger.jsonl');
+}
 
 /**
  * Reads the append-only audit ledger. Missing file is treated as an empty
@@ -11,7 +14,7 @@ const LEDGER_PATH = path.join(process.cwd(), 'state', 'audit-ledger.jsonl');
 export async function readAuditLedger(): Promise<AuditReceipt[]> {
   let raw: string;
   try {
-    raw = await fs.readFile(LEDGER_PATH, 'utf8');
+    raw = await fs.readFile(resolveLedgerPath(), 'utf8');
   } catch {
     return [];
   }
@@ -62,6 +65,7 @@ export async function readAuditLedger(): Promise<AuditReceipt[]> {
  * document hash so the export is traceable.
  */
 export async function appendAuditLedgerEntry(receipt: AuditReceipt): Promise<void> {
-  await fs.mkdir(path.dirname(LEDGER_PATH), { recursive: true });
-  await fs.appendFile(LEDGER_PATH, `${JSON.stringify(receipt)}\n`, 'utf8');
+  const ledgerPath = resolveLedgerPath();
+  await fs.mkdir(path.dirname(ledgerPath), { recursive: true });
+  await fs.appendFile(ledgerPath, `${JSON.stringify(receipt)}\n`, 'utf8');
 }

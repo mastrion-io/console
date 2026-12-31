@@ -77,4 +77,5 @@ export interface FinanceEnvelope<T> {
   source: FinanceSource;
   asOf: string;
   degraded: boolean;
+  error?: string;
 }
